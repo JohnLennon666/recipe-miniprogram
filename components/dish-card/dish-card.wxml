@@ -1,0 +1,40 @@
+<view class="dish-card {{selected ? 'dish-card-selected' : ''}}" bindtap="onDetail" hover-class="card-hover">
+  <view class="card-main">
+    <view class="thumb-wrap">
+      <image wx:if="{{dishImage}}" class="thumb" src="{{dishImage}}" mode="aspectFill" />
+      <view wx:else class="thumb placeholder">
+        <image wx:if="{{cuisineImage}}" class="placeholder-img" src="{{cuisineImage}}" mode="aspectFill" />
+        <text class="placeholder-text">{{dish.cuisine}}</text>
+      </view>
+    </view>
+    <view class="content">
+      <view class="head">
+        <text class="name">{{dish.name}}</text>
+        <view class="cuisine-wrap">
+          <image wx:if="{{cuisineImage}}" class="cuisine-img" src="{{cuisineImage}}" mode="aspectFill" />
+          <text class="cuisine">{{dish.cuisine}}</text>
+        </view>
+      </view>
+      <view class="desc">{{dish.desc}}</view>
+      <view class="meta">
+        <text class="time">{{dish.time}}</text>
+        <text wx:if="{{dish.calories > 0}}" class="tag tag-calorie">约 {{dish.calories}} 千卡</text>
+        <text wx:else class="tag tag-calorie-missing">热量待填</text>
+        <text
+          class="tag"
+          wx:for="{{dish.tags}}"
+          wx:key="*this"
+        >{{item}}</text>
+      </view>
+      <view wx:if="{{reason}}" class="reason">{{reason}}</view>
+      <view class="ingredient-line">{{dish.ingredientPreview || '点击查看所需食材'}}</view>
+      <view class="footer">
+        <text class="count">共 {{dish.ingredientCount}} 样食材</text>
+        <view
+          class="add-btn {{selected ? 'is-selected' : ''}}"
+          catchtap="onAdd"
+        >{{selected ? '已点' : '加入今日'}}</view>
+      </view>
+    </view>
+  </view>
+</view>

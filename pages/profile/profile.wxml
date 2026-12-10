@@ -1,0 +1,143 @@
+<navigation-bar title="我的" back="{{false}}" color="#2b2722" background="#f6f1ea"></navigation-bar>
+<scroll-view class="scrollarea" scroll-y type="list">
+  <view class="page-body">
+    <view class="card profile-hero">
+      <view class="profile-top">
+        <view class="profile-avatar">{{role === 'partner' ? '爱' : '我'}}</view>
+        <view class="profile-copy">
+          <text class="profile-name">{{role === 'partner' ? '爱人' : '我'}}</text>
+          <text class="tiny">当前使用中 · 和家人共用设备时切换</text>
+        </view>
+        <text class="profile-badge">本机</text>
+      </view>
+      <view class="role-row">
+        <view class="role-btn {{role === 'me' ? 'role-active' : ''}}" data-role="me" bindtap="chooseRole">我</view>
+        <view class="role-btn {{role === 'partner' ? 'role-active' : ''}}" data-role="partner" bindtap="chooseRole">爱人</view>
+      </view>
+      <view class="tiny">当前记录由「{{role === 'partner' ? '爱人' : '我'}}」使用；采购清单可通过微信分享给家人。</view>
+      <view class="primary-btn family-entry" bindtap="goFamily">家庭同步 · 创建或加入家庭</view>
+    </view>
+
+    <view class="card calorie-link-card" bindtap="goCalories">
+      <view class="calorie-link-icon">热</view>
+      <view class="calorie-link-copy">
+        <text class="calorie-link-title">热量管理</text>
+        <text class="tiny">手动记录 · 同菜系/外卖对比 · 周月报</text>
+      </view>
+      <text class="calorie-link-arrow">›</text>
+    </view>
+
+    <view class="card">
+      <view class="section-head">
+        <text class="section-title">我的口味</text>
+        <text class="section-hint">点击选择，可自定义</text>
+      </view>
+      <view class="wrap">
+        <view
+          class="chip {{item.selected ? 'chip-active' : ''}}"
+          wx:for="{{tasteList}}"
+          wx:key="name"
+          data-cuisine="{{item.name}}"
+          bindtap="togglePreference"
+        >
+          <image wx:if="{{cuisineImages[item.name]}}" class="chip-img" src="{{cuisineImages[item.name]}}" mode="aspectFill" />
+          <text>{{item.name}}</text>
+        </view>
+      </view>
+      <view class="unit-add-row taste-add">
+        <input class="input unit-input" placeholder="例如：喜欢清淡、不吃辣" value="{{newTaste}}" bindinput="onTasteInput" />
+        <view class="primary-btn unit-add-btn" bindtap="addTaste">添加</view>
+      </view>
+      <view wx:if="{{customTastes.length}}" class="custom-tastes">
+        <view class="custom-taste" wx:for="{{customTastes}}" wx:key="*this">
+          <text>{{item}}</text>
+          <text class="custom-taste-del" data-name="{{item}}" bindtap="deleteTaste">×</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="section-title">使用统计</view>
+      <view class="stats">
+        <view class="stat-box"><text class="stat-num">{{stats.orders}}</text><text class="tiny">累计点菜</text></view>
+        <view class="stat-box"><text class="stat-num">{{stats.custom}}</text><text class="tiny">自建菜谱</text></view>
+        <view class="stat-box"><text class="stat-num">{{stats.today}}</text><text class="tiny">今日菜品</text></view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="section-head">
+        <text class="section-title">我的收藏</text>
+        <text class="section-hint">点菜页可收藏</text>
+      </view>
+      <view wx:if="{{favorites.length}}" class="fav-list">
+        <view class="fav-row" wx:for="{{favorites}}" wx:key="id">
+          <view class="fav-info">
+            <text class="fav-name">{{item.name}}</text>
+            <text class="tiny">{{item.cuisine}} · {{item.time}}</text>
+          </view>
+          <view class="remove-btn" data-id="{{item.id}}" bindtap="removeFavorite">移除</view>
+        </view>
+      </view>
+      <view wx:else class="empty">还没有收藏的菜</view>
+    </view>
+
+    <view class="card">
+      <view class="section-head">
+        <text class="section-title">计量设置</text>
+        <text class="section-hint">一勺约多少克</text>
+      </view>
+      <view class="spoon-row" wx:for="{{spoonList}}" wx:key="key">
+        <text class="spoon-label">{{item.label}}</text>
+        <input
+          class="spoon-input"
+          type="digit"
+          value="{{item.grams}}"
+          data-key="{{item.key}}"
+          bindblur="onSpoonInput"
+        />
+        <text class="tiny">克</text>
+      </view>
+      <view class="form-label">自定义单位</view>
+      <view class="unit-add-row">
+        <input
+          class="input unit-input"
+          placeholder="例如：瓶"
+          value="{{newUnit}}"
+          bindinput="onUnitInput"
+        />
+        <view class="primary-btn unit-add-btn" bindtap="addCustomUnit">添加</view>
+      </view>
+      <view class="wrap unit-chips">
+        <text class="tag" wx:for="{{customUnits}}" wx:key="*this">{{item}}</text>
+      </view>
+      <view class="tiny">食材页可以切换单位，粉末和液体调料建议用 g 或 ml。</view>
+    </view>
+
+    <view wx:if="{{deletedDishes.length || deletedCuisines.length}}" class="card">
+      <view class="section-title">已删除的内容</view>
+      <view wx:if="{{deletedDishes.length}}" class="restore-block">
+        <view class="tiny">菜谱</view>
+        <view class="restore-row" wx:for="{{deletedDishes}}" wx:key="id">
+          <text>{{item.name}}</text>
+          <text class="restore-btn" data-id="{{item.id}}" bindtap="restoreDish">恢复</text>
+        </view>
+      </view>
+      <view wx:if="{{deletedCuisines.length}}" class="restore-block">
+        <view class="tiny">菜系</view>
+        <view class="restore-row" wx:for="{{deletedCuisines}}" wx:key="*this">
+          <text>{{item}}</text>
+          <text class="restore-btn" data-name="{{item}}" bindtap="restoreCuisine">恢复</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="section-title">说明</view>
+      <view class="explain">· 每日精选由内置菜谱库按日期轮换，暂不联网抓取。</view>
+      <button class="soft-btn reset-btn" open-type="share" hover-class="none">分享小程序给家人</button>
+      <view class="soft-btn reset-btn" bindtap="resetData">恢复默认数据</view>
+      <view class="reset-btn danger-btn" bindtap="clearAllData">删除所有数据</view>
+    </view>
+  </view>
+</scroll-view>

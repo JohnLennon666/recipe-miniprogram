@@ -1,0 +1,126 @@
+<navigation-bar title="今晚吃什么" back="{{false}}" color="#2b2722" background="#f6f1ea"></navigation-bar>
+<scroll-view class="scrollarea" scroll-y type="list">
+  <view class="page-body">
+    <view class="hero">
+      <view class="hero-top">
+        <text class="hero-kicker">今日餐桌</text>
+        <text class="hero-date">{{dateLabel}}</text>
+      </view>
+      <view class="hero-title">今晚吃什么？</view>
+      <view class="hero-sub">{{todayDishes.length ? '已经点了 ' + todayDishes.length + ' 道菜' : '还没点菜，先看看今天的推荐'}}</view>
+      <view wx:if="{{todayDishes.length}}" class="hero-dishes">
+        <text class="hero-dish" wx:for="{{todayDishes}}" wx:key="id">{{item.name}}</text>
+      </view>
+      <view class="hero-stats">
+        <view class="stat">
+          <text class="stat-num">{{summary.total}}</text>
+          <text class="stat-label">所需食材</text>
+        </view>
+        <view class="stat">
+          <text class="stat-num">{{summary.have}}</text>
+          <text class="stat-label">家里已有</text>
+        </view>
+        <view class="stat">
+          <text class="stat-num missing">{{summary.missing}}</text>
+          <text class="stat-label">需要购买</text>
+        </view>
+      </view>
+      <view class="hero-actions">
+        <view class="primary-btn hero-action" bindtap="goDishes">去点菜</view>
+        <view class="ghost-btn hero-action" bindtap="goShopping">看采购清单</view>
+      </view>
+    </view>
+
+    <view class="card calorie-entry-card" bindtap="goCalories">
+      <view class="calorie-entry-head">
+        <view class="calorie-entry-title">
+          <text class="calorie-entry-label">今日热量</text>
+          <text class="calorie-entry-value">{{calorieTotal}}</text>
+          <text class="calorie-entry-goal">/ {{calorieGoal}} 千卡</text>
+        </view>
+        <text class="calorie-entry-link">记录 ›</text>
+      </view>
+      <view class="calorie-entry-bar">
+        <view class="calorie-entry-fill" style="width: {{caloriePercent}}%"></view>
+      </view>
+      <text class="calorie-entry-hint">{{calorieHint}}</text>
+    </view>
+
+    <view wx:if="{{todayDishes.length}}" class="card">
+      <view class="section-head">
+        <text class="section-title">今日菜单</text>
+        <text class="section-hint" bindtap="clearToday">清空</text>
+      </view>
+      <view class="today-row" wx:for="{{todayDishes}}" wx:key="id" wx:for-index="index">
+        <view class="today-index">{{index + 1}}</view>
+        <view class="today-info">
+          <view class="today-name-row">
+            <text class="today-name">{{item.name}}</text>
+            <text class="done-tag {{item.done ? 'done' : ''}}">{{item.done ? '已完成' : '计划中'}}</text>
+          </view>
+          <text class="tiny">{{item.orderLabel}}<text wx:if="{{item.time}}"> · {{item.time}}</text><text wx:if="{{item.cookLabel}}"> · {{item.cookLabel}}</text><text wx:if="{{item.doneTimeText}}"> · {{item.doneTimeText}}</text></text>
+        </view>
+        <view wx:if="{{item.done}}" class="undo-btn" data-id="{{item.id}}" bindtap="undoDone">撤销</view>
+        <view wx:else class="done-btn" data-id="{{item.id}}" bindtap="markDone">做完了</view>
+        <view class="remove-btn" data-id="{{item.id}}" bindtap="removeDish">移除</view>
+      </view>
+    </view>
+
+    <view class="section-head recommend-head">
+      <text class="section-title">今天吃点什么</text>
+      <text class="section-hint">点菜后自动生成食材清单</text>
+    </view>
+    <view class="tabs">
+      <view class="tab {{activeTab === 'daily' ? 'tab-active' : ''}}" data-tab="daily" bindtap="switchTab">每日精选</view>
+      <view class="tab {{activeTab === 'personal' ? 'tab-active' : ''}}" data-tab="personal" bindtap="switchTab">猜你想吃</view>
+      <view class="tab {{activeTab === 'favorite' ? 'tab-active' : ''}}" data-tab="favorite" bindtap="switchTab">我的收藏</view>
+    </view>
+
+    <dish-card
+      wx:for="{{cards}}"
+      wx:key="id"
+      dish="{{item}}"
+      selected="{{item.selected}}"
+      reason="{{item.reason}}"
+      cuisineImage="{{cuisineImages[item.cuisine]}}"
+      dishImage="{{dishImages[item.id]}}"
+      bind:detail="onCardDetail"
+      bind:add="onCardAdd"
+    />
+    <view wx:if="{{!cards.length}}" class="card empty">这里还没有菜，去「点菜」添加你的专属菜谱吧</view>
+
+    <view class="note">每日精选由内置菜谱库按日期轮换；个性化推荐参考你的收藏、偏好菜系和点菜记录。</view>
+  </view>
+</scroll-view>
+
+<view wx:if="{{detail}}" class="overlay {{detailClosing ? 'overlay-closing' : ''}}" bindtap="closeDetail">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-head">
+      <text class="sheet-title">{{detail.name}} · {{detail.cuisine}}</text>
+      <text class="sheet-close" bindtap="closeDetail">×</text>
+    </view>
+    <view class="sheet-scroll">
+      <image wx:if="{{detail.image}}" class="detail-dish-image" src="{{detail.image}}" mode="aspectFill" bindtap="previewDishImage" />
+      <view wx:else class="detail-image-hint">点菜页编辑这道菜，可添加图片</view>
+      <view class="muted">{{detail.desc}}</view>
+      <view class="calorie-detail-line">
+        <text wx:if="{{detail.calories > 0}}">每份约 {{detail.calories}} 千卡</text>
+        <text wx:else class="calorie-detail-missing">这道菜还没填热量，去点菜页编辑补充</text>
+      </view>
+      <view class="divider"></view>
+      <view class="sheet-sub">所需食材</view>
+      <view class="ing-row" wx:for="{{detail.ingredients}}" wx:key="name">
+        <image wx:if="{{item.icon}}" class="ing-icon" src="{{item.icon}}" mode="aspectFill" />
+        <text class="ing-name">{{item.name}}</text>
+        <text class="ing-qty">需 {{item.qty}} · 剩 {{item.remainingText}}</text>
+        <text class="have-tag {{item.have ? 'yes' : 'no'}}">{{item.needText}}</text>
+      </view>
+    </view>
+    <view class="sheet-footer">
+      <view class="sheet-actions">
+        <view class="ghost-btn sheet-btn" bindtap="toggleFavorite">{{detail.favorite ? '取消收藏' : '收藏这道菜'}}</view>
+        <view class="primary-btn sheet-btn" bindtap="addFromDetail">{{detail.selected ? '从今日移除' : '加入今日菜单'}}</view>
+      </view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,231 @@
+<navigation-bar title="食材管理" back="{{false}}" color="#2b2722" background="#f6f1ea"></navigation-bar>
+<scroll-view class="scrollarea" scroll-y type="list">
+  <view class="page-body">
+    <view class="card inventory-card">
+      <view class="section-head">
+        <text class="section-title">家里的食材</text>
+        <text class="section-hint">做菜后自动扣减</text>
+      </view>
+      <view class="progress-row">
+        <view class="progress-track">
+          <view class="progress-fill" style="width: {{progressWidth}}"></view>
+        </view>
+        <text class="progress-text">{{progressText}}</text>
+      </view>
+      <input
+        class="input search"
+        placeholder="搜索食材"
+        placeholder-class="placeholder"
+        value="{{keyword}}"
+        bindinput="onSearch"
+      />
+    </view>
+
+    <view class="section-head">
+      <text class="section-title">食材清单</text>
+      <view class="header-actions">
+        <text class="section-hint add-link" bindtap="openCategoryManage">分类</text>
+        <text class="section-hint add-link" bindtap="openAdd">+ 添加食材</text>
+      </view>
+    </view>
+
+    <view class="card group" wx:for="{{groups}}" wx:key="name">
+      <view class="group-title">
+        <text>{{item.name}}</text>
+        <text class="group-count">{{item.items.length}} 种</text>
+      </view>
+      <view class="ing-item" wx:for="{{item.items}}" wx:for-item="ing" wx:key="name">
+        <image
+          wx:if="{{ing.icon}}"
+          class="ing-icon"
+          src="{{ing.icon}}"
+          mode="aspectFill"
+          data-name="{{ing.name}}"
+          bindtap="chooseIngredientImage"
+        />
+        <view class="ing-main">
+          <text class="ing-title">{{ing.name}}</text>
+          <text wx:if="{{ing.usedByText}}" class="used-by">{{ing.usedByText}}</text>
+        </view>
+        <view class="stock-control">
+          <view class="step-btn" data-name="{{ing.name}}" data-unit="{{ing.unit}}" data-delta="-1" bindtap="stepAmount">-</view>
+          <input
+            class="amount-input"
+            type="digit"
+            placeholder="0"
+            placeholder-class="placeholder"
+            value="{{ing.amountText}}"
+            data-name="{{ing.name}}"
+            data-unit="{{ing.unit}}"
+            bindblur="onAmountBlur"
+          />
+          <view class="step-btn" data-name="{{ing.name}}" data-unit="{{ing.unit}}" data-delta="1" bindtap="stepAmount">+</view>
+          <view class="unit-btn" data-name="{{ing.name}}" data-target="row" bindtap="openUnitPicker">单位：{{ing.unit}}</view>
+        </view>
+        <view class="edit-ing" data-name="{{ing.name}}" bindtap="openIngredientEdit">改</view>
+        <view class="delete-ing" data-name="{{ing.name}}" bindtap="deleteIngredient">删</view>
+      </view>
+    </view>
+    <view wx:if="{{!groups.length}}" class="card empty">没有找到食材</view>
+  </view>
+</scroll-view>
+
+<view wx:if="{{addOpen}}" class="overlay {{addClosing ? 'overlay-closing' : ''}}" bindtap="closeAdd">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-head">
+      <text class="sheet-title">添加食材</text>
+      <text class="sheet-close" bindtap="closeAdd">×</text>
+    </view>
+    <view class="sheet-scroll">
+      <view class="form-label">食材名称</view>
+      <input class="input" placeholder="例如：西兰花" value="{{form.name}}" data-field="name" bindinput="onFormInput" />
+      <view class="form-label">分类</view>
+      <picker
+        wx:if="{{categories.length}}"
+        class="category-picker"
+        mode="selector"
+        range="{{categories}}"
+        value="{{formCategoryIndex}}"
+        bindchange="onFormCategoryChange"
+      >
+        <view class="category-pick">{{form.category || '请选择分类'}} · 点击切换</view>
+      </picker>
+      <view wx:else class="category-pick" bindtap="createFormCategory">{{form.category || '暂无分类，点击手动新建'}}</view>
+      <text class="category-new-link" bindtap="createFormCategory">+ 新建分类</text>
+      <view class="form-label">现有数量（留空表示未记账）</view>
+      <view class="amount-row">
+        <input class="input amount-field" type="digit" placeholder="例如：5" value="{{form.amount}}" data-field="amount" bindinput="onFormInput" />
+        <view class="unit-btn form-unit" data-target="form" bindtap="openUnitPicker">单位：{{form.unit}}</view>
+      </view>
+      <view class="form-label">食材图标（可选）</view>
+      <view class="fixed-icon-grid">
+        <view
+          class="fixed-icon {{ingredientImage === item.path ? 'fixed-active' : ''}}"
+          wx:for="{{fixedIcons}}"
+          wx:key="path"
+          data-path="{{item.path}}"
+          bindtap="selectFixedIcon"
+        >
+          <image class="fixed-icon-img" src="{{item.path}}" mode="aspectFill" />
+          <text class="fixed-icon-label">{{item.label}}</text>
+        </view>
+      </view>
+      <view class="form-label">或自己上传</view>
+      <view class="image-picker" bindtap="chooseFormImage">
+        <image wx:if="{{ingredientImage}}" class="picker-preview" src="{{ingredientImage}}" mode="aspectFill" />
+        <text wx:else>+ 选择图片</text>
+      </view>
+      <view class="form-tip">填了数量后，点菜时会按菜谱用量自动扣减，移除菜品会退回。</view>
+    </view>
+    <view class="sheet-footer">
+      <view class="primary-btn create-btn" bindtap="saveIngredient">保存食材</view>
+    </view>
+  </view>
+</view>
+
+<view wx:if="{{categoryManageOpen}}" class="overlay {{categoryManageClosing ? 'overlay-closing' : ''}}" bindtap="closeCategoryManage">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-head">
+      <text class="sheet-title">分类管理</text>
+      <text class="sheet-close" bindtap="closeCategoryManage">×</text>
+    </view>
+    <view class="sheet-scroll">
+      <view class="form-label">新增分类</view>
+      <view class="unit-add-row">
+        <input class="input unit-input" placeholder="例如：冷冻食品" value="{{categoryInput}}" bindinput="onCategoryInput" />
+        <view class="primary-btn unit-add-btn" bindtap="addCategory">添加</view>
+      </view>
+      <view class="form-label">已有分类（点击改名或删除）</view>
+      <view class="category-row" wx:for="{{categories}}" wx:key="*this">
+        <text class="category-name">{{item}}</text>
+        <text class="category-edit" data-name="{{item}}" bindtap="editCategory">改名</text>
+        <text class="category-del" data-name="{{item}}" bindtap="removeCategory">删除</text>
+      </view>
+    </view>
+    <view class="sheet-footer">
+      <view class="primary-btn create-btn" bindtap="closeCategoryManage">完成</view>
+    </view>
+  </view>
+</view>
+
+<view wx:if="{{editOpen}}" class="overlay {{editClosing ? 'overlay-closing' : ''}}" bindtap="closeEdit">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-head">
+      <text class="sheet-title">编辑食材</text>
+      <text class="sheet-close" bindtap="closeEdit">×</text>
+    </view>
+    <view class="sheet-scroll">
+      <view class="form-label">食材名称</view>
+      <input class="input" value="{{editForm.name}}" data-field="name" bindinput="onEditFormInput" />
+      <view class="form-label">分类</view>
+      <picker
+        wx:if="{{categories.length}}"
+        class="category-picker"
+        mode="selector"
+        range="{{categories}}"
+        value="{{editCategoryIndex}}"
+        bindchange="onEditCategoryChange"
+      >
+        <view class="category-pick">{{editForm.category || '请选择分类'}} · 点击切换</view>
+      </picker>
+      <view wx:else class="category-pick" bindtap="createEditCategory">{{editForm.category || '暂无分类，点击手动新建'}}</view>
+      <text class="category-new-link" bindtap="createEditCategory">+ 新建分类</text>
+      <view class="form-label">现有数量</view>
+      <view class="amount-row">
+        <input class="input amount-field" type="digit" value="{{editForm.amount}}" data-field="amount" bindinput="onEditFormInput" />
+        <view class="unit-btn form-unit" data-target="edit" bindtap="openUnitPicker">单位：{{editForm.unit}}</view>
+      </view>
+      <view class="form-label">选择图标</view>
+      <view class="fixed-icon-grid">
+        <view
+          class="fixed-icon {{editImage === item.path ? 'fixed-active' : ''}}"
+          wx:for="{{fixedIcons}}"
+          wx:key="path"
+          data-path="{{item.path}}"
+          bindtap="selectEditFixedIcon"
+        >
+          <image class="fixed-icon-img" src="{{item.path}}" mode="aspectFill" />
+          <text class="fixed-icon-label">{{item.label}}</text>
+        </view>
+      </view>
+      <view class="form-label">或自己上传</view>
+      <view class="image-picker" bindtap="chooseEditImage">
+        <image wx:if="{{editImage}}" class="picker-preview" src="{{editImage}}" mode="aspectFill" />
+        <text wx:else>+ 选择图片</text>
+      </view>
+      <view class="form-tip">改名后，菜谱里的用量也会同步更新。</view>
+    </view>
+    <view class="sheet-footer">
+      <view class="primary-btn create-btn" bindtap="saveIngredientEdit">保存修改</view>
+    </view>
+  </view>
+</view>
+
+<view wx:if="{{unitPickerOpen}}" class="overlay {{unitPickerClosing ? 'overlay-closing' : ''}}" bindtap="closeUnitPicker">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-head">
+      <text class="sheet-title">选择单位</text>
+      <text class="sheet-close" bindtap="closeUnitPicker">×</text>
+    </view>
+    <view class="sheet-scroll">
+      <view class="form-label">可选单位</view>
+      <view class="wrap">
+        <view
+          class="chip"
+          wx:for="{{unitOptions}}"
+          wx:key="*this"
+          data-unit="{{item}}"
+          bindtap="selectUnitOption"
+        >{{item}}</view>
+      </view>
+      <view class="form-label">自定义单位</view>
+      <view class="unit-add-row">
+        <input class="input unit-input" placeholder="例如：罐" value="{{customUnitInput}}" bindinput="onCustomUnitInput" />
+        <view class="primary-btn unit-add-btn" bindtap="addCustomUnitFromPicker">添加并使用</view>
+      </view>
+    </view>
+    <view class="sheet-footer">
+      <view class="primary-btn create-btn" bindtap="closeUnitPicker">完成</view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,165 @@
+<navigation-bar title="热量管理" color="#2b2722" background="#f6f1ea"></navigation-bar>
+<scroll-view class="scrollarea" scroll-y type="list">
+  <view class="page-body calorie-page">
+    <view class="calorie-hero">
+      <view class="calorie-hero-top">
+        <view>
+          <text class="calorie-kicker">今日热量</text>
+          <view class="calorie-total">{{todayTotal}}<text class="calorie-unit">千卡</text></view>
+        </view>
+        <view class="calorie-badge {{todayBadgeClass}}">{{todayBadgeText}}</view>
+      </view>
+      <view class="calorie-progress">
+        <view class="calorie-progress-fill" style="width: {{todayPercent}}%"></view>
+      </view>
+      <view class="calorie-hero-meta">
+        <text>目标 {{todayGoal}} 千卡</text>
+        <text>{{todayCompareText}}</text>
+      </view>
+    </view>
+
+    <view class="card goal-card">
+      <view class="section-head">
+        <text class="section-title">热量目标</text>
+        <text class="section-hint">可随时调整</text>
+      </view>
+      <view class="goal-row">
+        <view class="goal-field">
+          <text class="goal-label">每日目标</text>
+          <view class="goal-input-wrap">
+            <input class="goal-input" type="number" value="{{goalInput}}" bindinput="onGoalInput" />
+            <text class="goal-unit">千卡</text>
+          </view>
+        </view>
+        <view class="goal-field">
+          <text class="goal-label">日常基线</text>
+          <view class="goal-input-wrap">
+            <input class="goal-input" type="number" value="{{baselineInput}}" bindinput="onBaselineInput" />
+            <text class="goal-unit">千卡</text>
+          </view>
+        </view>
+        <view class="primary-btn goal-save" bindtap="saveSettings">保存</view>
+      </view>
+      <text class="tiny goal-tip">基线用于计算每天少摄入了多少；只有填了热量的菜谱才会计入统计。</text>
+    </view>
+
+    <view class="card">
+      <view class="section-head">
+        <text class="section-title">{{dishTitle}}</text>
+        <text class="section-hint">{{dishCount}} 道 · {{dishTotal}} 千卡</text>
+      </view>
+      <view wx:if="{{dishEntries.length}}">
+        <view class="dish-row" wx:for="{{dishEntries}}" wx:key="id">
+          <view class="dish-main">
+            <view class="dish-name-row">
+              <text class="dish-name">{{item.name}}</text>
+              <text class="dish-cuisine">{{item.cuisine}}</text>
+            </view>
+            <text wx:if="{{item.hasCalories}}" class="tiny">{{item.vsTakeoutText}}</text>
+            <text wx:else class="tiny dish-missing-text">这道菜还没填热量，去点菜页编辑补充</text>
+          </view>
+          <view class="dish-side">
+            <text wx:if="{{item.hasCalories}}" class="dish-cal">{{item.calories}}</text>
+            <text wx:else class="dish-cal dish-cal-missing">待填</text>
+            <text wx:if="{{item.hasCalories}}" class="dish-unit">千卡</text>
+          </view>
+        </view>
+      </view>
+      <view wx:else class="empty">今天还没点菜。去点菜页选几道菜，热量会自动汇总。</view>
+      <view wx:if="{{missingCalories > 0}}" class="missing-tip">
+        有 {{missingCalories}} 道菜还没填热量，补齐后统计才完整。
+      </view>
+      <view class="ghost-btn dish-go-btn" bindtap="goDishes">去点菜 / 修改菜谱热量</view>
+    </view>
+
+    <view class="card">
+      <view class="section-head">
+        <text class="section-title">额外加餐</text>
+        <text class="section-hint">菜谱之外的食物 · {{extraTotal}} 千卡</text>
+      </view>
+
+      <view class="field-block">
+        <text class="field-label">名称</text>
+        <input class="input" placeholder="例如：酸奶、坚果" value="{{entryName}}" bindinput="onNameInput" />
+      </view>
+
+      <view class="field-block">
+        <text class="field-label">热量</text>
+        <view class="calorie-input-row">
+          <input class="input calorie-input" type="number" placeholder="千卡" value="{{entryCalories}}" bindinput="onCaloriesInput" />
+          <picker mode="selector" range="{{mealOptions}}" value="{{mealIndex}}" bindchange="onMealChange">
+            <view class="picker-value meal-picker">{{mealOptions[mealIndex]}}</view>
+          </picker>
+        </view>
+      </view>
+
+      <view class="field-block">
+        <text class="field-label">记录日期</text>
+        <picker mode="date" value="{{entryDate}}" end="{{todayKey}}" bindchange="onDateChange">
+          <view class="picker-value full">{{entryDateLabel}}</view>
+        </picker>
+      </view>
+
+      <view class="primary-btn calorie-save-btn" bindtap="saveEntry">保存额外记录</view>
+
+      <view wx:if="{{extraEntries.length}}" class="extra-list">
+        <view class="entry-row" wx:for="{{extraEntries}}" wx:key="id">
+          <view class="entry-main">
+            <view class="entry-name-row">
+              <text class="entry-name">{{item.name}}</text>
+              <text class="entry-meal">{{item.meal}}</text>
+            </view>
+            <text class="tiny">菜谱外记录</text>
+          </view>
+          <view class="entry-side">
+            <text class="entry-cal">{{item.calories}}</text>
+            <text class="entry-unit">千卡</text>
+            <text class="entry-del" data-id="{{item.id}}" data-date="{{item.date}}" bindtap="removeEntry">删除</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="section-head">
+        <text class="section-title">近 7 天</text>
+        <text class="section-hint">虚线为每日目标</text>
+      </view>
+      <view class="chart">
+        <view class="chart-goal" style="bottom: {{goalLine}}%"></view>
+        <view class="chart-col" wx:for="{{chartBars}}" wx:key="key">
+          <view class="chart-bar-wrap">
+            <text class="chart-value">{{item.valueText}}</text>
+            <view class="chart-bar {{item.isToday ? 'today' : ''}}" style="height: {{item.height}}%"></view>
+          </view>
+          <text class="chart-label">{{item.label}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="section-head">
+        <text class="section-title">周 / 月报</text>
+        <text class="section-hint">按有记录的天数统计</text>
+      </view>
+      <view class="report-grid">
+        <view class="report-card" bindtap="showWeekReport">
+          <text class="report-label">本周</text>
+          <view><text class="report-avg">{{weekReport.avg}}</text><text class="report-unit"> 千卡</text></view>
+          <text class="report-sub">日均 · 已记录 {{weekReport.recordedDays}} 天</text>
+          <text class="report-saved">{{weekReport.savedText}}</text>
+        </view>
+        <view class="report-card" bindtap="showMonthReport">
+          <text class="report-label">本月</text>
+          <view><text class="report-avg">{{monthReport.avg}}</text><text class="report-unit"> 千卡</text></view>
+          <text class="report-sub">日均 · 已记录 {{monthReport.recordedDays}} 天</text>
+          <text class="report-saved">{{monthReport.savedText}}</text>
+        </view>
+      </view>
+      <view class="report-actions">
+        <view class="ghost-btn report-btn" bindtap="showWeekReport">查看周报</view>
+        <view class="ghost-btn report-btn" bindtap="showMonthReport">查看月报</view>
+      </view>
+    </view>
+  </view>
+</scroll-view>

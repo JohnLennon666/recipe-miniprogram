@@ -1,0 +1,85 @@
+<navigation-bar title="采购清单" back="{{false}}" color="#2b2722" background="#f6f1ea"></navigation-bar>
+<scroll-view class="scrollarea" scroll-y type="list">
+  <view class="page-body">
+    <view class="card shopping-hero">
+      <view class="section-head">
+        <text class="section-title">今天要买的</text>
+        <text class="section-hint">{{dateLabel}}</text>
+      </view>
+      <view class="dish-line">今日菜单：{{dishNames}}</view>
+      <view class="shop-stats">
+        <view class="shop-stat">
+          <text class="shop-num">{{pendingCount}}</text>
+          <text class="shop-label">还缺</text>
+        </view>
+        <view class="shop-stat">
+          <text class="shop-num green">{{boughtCount}}</text>
+          <text class="shop-label">已买到</text>
+        </view>
+      </view>
+      <view class="share-actions">
+        <view class="soft-btn action-btn" bindtap="copyShare">复制菜单</view>
+        <button class="soft-btn action-btn share-button" open-type="share" hover-class="none">微信分享</button>
+      </view>
+      <view class="share-tip">分享后，爱人打开小程序就能看到同一份清单；当前数据保存在这台设备上。</view>
+    </view>
+
+    <view class="card">
+      <view class="section-head">
+        <text class="section-title">临时想买</text>
+        <text class="section-hint">比如水果、牛奶</text>
+      </view>
+      <view class="extra-row">
+        <input
+          class="input extra-input"
+          placeholder="添加物品"
+          placeholder-class="placeholder"
+          value="{{extraName}}"
+          bindinput="onExtraInput"
+        />
+        <view class="primary-btn extra-btn" bindtap="addExtra">添加</view>
+      </view>
+    </view>
+
+    <view class="filter-bar">
+      <view class="filter-item {{filter === 'pending' ? 'filter-active' : ''}}" data-filter="pending" bindtap="switchFilter">待买 {{pendingCount}}</view>
+      <view class="filter-item {{filter === 'bought' ? 'filter-active' : ''}}" data-filter="bought" bindtap="switchFilter">已买 {{boughtCount}}</view>
+      <view class="filter-item {{filter === 'all' ? 'filter-active' : ''}}" data-filter="all" bindtap="switchFilter">全部</view>
+    </view>
+
+    <view class="card group" wx:for="{{groups}}" wx:key="name">
+      <view class="group-title">{{item.name}}</view>
+      <view class="shop-item" wx:for="{{item.items}}" wx:for-item="item2" wx:key="id">
+        <image wx:if="{{item2.icon}}" class="shop-icon" src="{{item2.icon}}" mode="aspectFill" />
+        <view class="check {{item2.bought || checkAnimName === item2.name ? 'checked' : ''}} {{checkAnimName === item2.name ? checkAnimClass : ''}}" data-name="{{item2.name}}" data-bought="{{item2.bought ? 1 : 0}}" bindtap="toggleBought">{{item2.bought || checkAnimName === item2.name ? '✓' : ''}}</view>
+        <view class="shop-main">
+          <view class="shop-name">{{item2.name}}<text class="qty">{{item2.qty}}<text wx:if="{{item2.shortfallText}}" class="shortfall"> · {{item2.shortfallText}}</text></text></view>
+          <view class="shop-from">{{item2.fromText}}</view>
+        </view>
+        <view class="buyer {{item2.assigned}}" data-name="{{item2.name}}" bindtap="chooseBuyer">{{item2.assignedText}}</view>
+        <view wx:if="{{item2.extra}}" class="del-extra" data-name="{{item2.name}}" bindtap="removeExtra">删除</view>
+      </view>
+    </view>
+    <view wx:if="{{!groups.length}}" class="card empty">
+      {{filter === 'bought' ? '还没有买到东西' : '清单空了，食材都在家！'}}
+    </view>
+
+    <view class="card">
+      <view class="section-head" bindtap="toggleShowHave">
+        <text class="section-title">家里已有，不用买（{{haveList.length}}）</text>
+        <text class="section-hint">{{showHave ? '收起' : '展开'}}</text>
+      </view>
+      <view wx:if="{{showHave}}" class="have-list">
+        <view class="have-chip" wx:for="{{haveList}}" wx:key="name">
+          <image wx:if="{{item.icon}}" class="have-chip-icon" src="{{item.icon}}" mode="aspectFill" />
+          <text>{{item.name}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="bottom-actions">
+      <view class="ghost-btn bottom-btn" bindtap="goIngredients">管理食材</view>
+      <view class="primary-btn bottom-btn" bindtap="goDishes">继续点菜</view>
+    </view>
+  </view>
+</scroll-view>

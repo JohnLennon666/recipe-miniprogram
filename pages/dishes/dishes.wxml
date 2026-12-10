@@ -1,0 +1,286 @@
+<navigation-bar title="菜谱库" back="{{false}}" color="#2b2722" background="#f6f1ea"></navigation-bar>
+<scroll-view class="scrollarea" scroll-y type="list">
+  <view class="page-body">
+    <view class="card dishes-hero">
+      <view class="section-head">
+        <text class="section-title">想吃什么？</text>
+        <text class="section-hint">长按菜系可编辑</text>
+      </view>
+      <input
+        class="input"
+        placeholder="搜菜名、菜系或食材"
+        placeholder-class="placeholder"
+        value="{{keyword}}"
+        bindinput="onSearch"
+      />
+      <view class="chips">
+        <view
+          class="chip {{activeCuisine === item ? 'chip-active' : ''}}"
+          wx:for="{{cuisines}}"
+          wx:key="*this"
+          data-cuisine="{{item}}"
+          bindtap="chooseCuisine"
+          bindlongpress="openCuisineEdit"
+        >
+          <image wx:if="{{cuisineImages[item]}}" class="chip-img" src="{{cuisineImages[item]}}" mode="aspectFill" />
+          <text>{{item}}</text>
+        </view>
+        <view class="chip chip-add" bindtap="openCuisineAdd">+ 新菜系</view>
+      </view>
+    </view>
+
+    <view class="section-head">
+      <text class="section-title">全部菜谱（{{dishes.length}}）</text>
+      <text class="section-hint add-dish-link" bindtap="openCreate">+ 添加我的菜</text>
+    </view>
+
+    <dish-card
+      wx:for="{{dishes}}"
+      wx:key="id"
+      dish="{{item}}"
+      selected="{{item.selected}}"
+      cuisineImage="{{cuisineImages[item.cuisine]}}"
+      dishImage="{{dishImages[item.id]}}"
+      bind:detail="onCardDetail"
+      bind:add="onCardAdd"
+    />
+    <view wx:if="{{!dishes.length}}" class="card empty">没有找到相关菜谱，换个关键词试试</view>
+  </view>
+</scroll-view>
+
+<view wx:if="{{detail}}" class="overlay {{detailClosing ? 'overlay-closing' : ''}}" bindtap="closeDetail">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-head">
+      <text class="sheet-title">{{detail.name}} · {{detail.cuisine}}</text>
+      <text class="sheet-close" bindtap="closeDetail">×</text>
+    </view>
+    <view class="sheet-scroll">
+      <image wx:if="{{detail.image}}" class="detail-dish-image" src="{{detail.image}}" mode="aspectFill" bindtap="previewDishImage" />
+      <view wx:else class="detail-image-hint">点「编辑这道菜」可添加图片</view>
+      <view class="muted">{{detail.desc}} · {{detail.time}}</view>
+      <view class="calorie-detail-line">
+        <text wx:if="{{detail.calories > 0}}">每份约 {{detail.calories}} 千卡</text>
+        <text wx:else class="calorie-detail-missing">这道菜还没填热量，点下方「编辑这道菜」补充</text>
+      </view>
+      <view class="divider"></view>
+      <view class="sheet-sub">所需食材</view>
+      <view class="ing-row" wx:for="{{detail.ingredients}}" wx:key="name">
+        <image wx:if="{{item.icon}}" class="ing-icon" src="{{item.icon}}" mode="aspectFill" />
+        <text class="ing-name">{{item.name}}</text>
+        <text class="ing-qty">需 {{item.qty}} · 剩 {{item.remainingText}}</text>
+        <text class="have-tag {{item.have ? 'yes' : 'no'}}">{{item.needText}}</text>
+      </view>
+    </view>
+    <view class="sheet-footer">
+      <view class="sheet-actions">
+        <view class="ghost-btn sheet-btn" bindtap="toggleFavorite">{{detail.favorite ? '取消收藏' : '收藏这道菜'}}</view>
+        <view class="primary-btn sheet-btn" bindtap="addFromDetail">{{detail.selected ? '从今日移除' : '加入今日菜单'}}</view>
+      </view>
+      <view class="detail-links">
+        <text class="link-btn" bindtap="openEdit">编辑这道菜</text>
+        <text class="link-btn danger" bindtap="deleteDish">删除这道菜</text>
+      </view>
+    </view>
+  </view>
+</view>
+
+<view wx:if="{{createOpen}}" class="overlay {{createClosing ? 'overlay-closing' : ''}}" bindtap="closeCreate">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-head">
+      <text class="sheet-title">添加我的菜谱</text>
+      <text class="sheet-close" bindtap="closeCreate">×</text>
+    </view>
+    <view class="sheet-scroll">
+      <view class="form-label">菜名</view>
+      <input class="input" placeholder="例如：奶奶牌红烧鱼" value="{{form.name}}" data-field="name" bindinput="onFormInput" />
+      <view class="form-label">菜系</view>
+      <picker wx:if="{{formCuisines.length}}" mode="selector" range="{{formCuisines}}" bindchange="onFormCuisineChange">
+        <view class="cuisine-pick">{{form.cuisine || '请选择菜系'}} · 点击切换</view>
+      </picker>
+      <view wx:else class="cuisine-pick" bindtap="openCuisineAdd">暂无可选菜系 · 点击添加</view>
+      <view class="form-label">耗时（分钟，可选）</view>
+      <view class="input-with-unit">
+        <input class="input time-input" type="text" placeholder="例如：25" value="{{form.time}}" data-field="time" bindinput="onFormInput" />
+        <text class="input-unit">分钟</text>
+      </view>
+      <view class="form-label">每份热量（千卡）</view>
+      <view class="input-with-unit">
+        <input class="input time-input" type="number" placeholder="例如：350" value="{{form.calories}}" data-field="calories" bindinput="onFormInput" />
+        <text class="input-unit">千卡</text>
+      </view>
+      <view class="form-tip">会显示在点菜页，并自动汇总到今日热量。</view>
+      <view class="form-label">标签（可选）</view>
+      <input class="input" placeholder="如：快手 下饭 硬菜" value="{{form.tags}}" data-field="tags" bindinput="onFormInput" />
+      <view class="form-label">简介（可选）</view>
+      <input class="input" placeholder="一句话描述这道菜" value="{{form.desc}}" data-field="desc" bindinput="onFormInput" />
+      <view class="form-label">所需食材（从食材库选择）</view>
+      <view class="selected-list">
+        <view class="selected-row" wx:for="{{form.ingredientList}}" wx:key="name">
+          <text class="selected-name">{{item.name}}</text>
+          <view wx:if="{{item.preset}}" class="qty-preset">无需数量</view>
+          <input wx:else class="qty-input" type="digit" value="{{item.value}}" placeholder="数量" data-index="{{index}}" bindinput="setIngredientValue" />
+          <picker class="unit-picker" mode="selector" range="{{ingredientUnits}}" data-index="{{index}}" bindchange="onIngredientUnitChange">
+            <view class="unit-btn small">{{item.unit}}</view>
+          </picker>
+          <view class="preset-mini">
+            <text class="{{item.unit === '适量' ? 'preset-active' : ''}}" data-index="{{index}}" data-preset="适量" bindtap="setPresetQty">适量</text>
+            <text class="{{item.unit === '少许' ? 'preset-active' : ''}}" data-index="{{index}}" data-preset="少许" bindtap="setPresetQty">少许</text>
+          </view>
+          <text class="remove-mini" data-index="{{index}}" bindtap="removeIngredient">×</text>
+        </view>
+        <view wx:if="{{!form.ingredientList.length}}" class="empty-mini">还没选食材</view>
+      </view>
+      <view class="soft-btn select-ingredient-btn" bindtap="openIngredientPicker">+ 选择食材</view>
+      <view class="form-label">菜品图片（可选）</view>
+      <view class="image-picker" bindtap="chooseDishImage">
+        <image wx:if="{{dishImage}}" class="picker-preview" src="{{dishImage}}" mode="aspectFill" />
+        <text wx:else>+ 选择图片</text>
+      </view>
+      <view class="form-tip">保存后会出现在「我的菜谱」和推荐池里。</view>
+    </view>
+    <view class="sheet-footer">
+      <view class="primary-btn create-btn" bindtap="saveCustom">保存菜谱</view>
+    </view>
+  </view>
+</view>
+
+<view wx:if="{{cuisineAddOpen}}" class="overlay {{cuisineAddClosing ? 'overlay-closing' : ''}}" bindtap="closeCuisineAdd">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-head">
+      <text class="sheet-title">新增菜系</text>
+      <text class="sheet-close" bindtap="closeCuisineAdd">×</text>
+    </view>
+    <view class="sheet-scroll">
+      <view class="form-label">菜系名称</view>
+      <input class="input" placeholder="例如：东北菜" value="{{newCuisine}}" bindinput="onCuisineInput" />
+      <view class="form-label">菜系图片（可选）</view>
+      <view class="image-picker" bindtap="chooseCuisineImage">
+        <image wx:if="{{cuisineImage}}" class="picker-preview" src="{{cuisineImage}}" mode="aspectFill" />
+        <text wx:else>+ 选择图片</text>
+      </view>
+      <view class="form-tip">添加后可以在筛选、偏好设置和自建菜谱里使用。</view>
+    </view>
+    <view class="sheet-footer">
+      <view class="primary-btn create-btn" bindtap="saveCuisine">保存菜系</view>
+    </view>
+  </view>
+</view>
+
+<view wx:if="{{editOpen}}" class="overlay {{editClosing ? 'overlay-closing' : ''}}" bindtap="closeEdit">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-head">
+      <text class="sheet-title">编辑菜谱</text>
+      <text class="sheet-close" bindtap="closeEdit">×</text>
+    </view>
+    <view class="sheet-scroll">
+      <view class="form-label">菜名</view>
+      <input class="input" value="{{editForm.name}}" data-field="name" bindinput="onEditInput" />
+      <view class="form-label">菜系</view>
+      <picker wx:if="{{formCuisines.length}}" mode="selector" range="{{formCuisines}}" bindchange="onEditCuisineChange">
+        <view class="cuisine-pick">{{editForm.cuisine || '请选择菜系'}} · 点击切换</view>
+      </picker>
+      <view wx:else class="cuisine-pick" bindtap="openCuisineAdd">暂无可选菜系 · 点击添加</view>
+      <view class="form-label">耗时（分钟，可选）</view>
+      <view class="input-with-unit">
+        <input class="input time-input" type="text" placeholder="例如：25" value="{{editForm.time}}" data-field="time" bindinput="onEditInput" />
+        <text class="input-unit">分钟</text>
+      </view>
+      <view class="form-label">每份热量（千卡）</view>
+      <view class="input-with-unit">
+        <input class="input time-input" type="number" placeholder="例如：350" value="{{editForm.calories}}" data-field="calories" bindinput="onEditInput" />
+        <text class="input-unit">千卡</text>
+      </view>
+      <view class="form-tip">修改后会同步更新点菜页和热量统计。</view>
+      <view class="form-label">标签（可选）</view>
+      <input class="input" placeholder="如：快手 下饭 硬菜" value="{{editForm.tags}}" data-field="tags" bindinput="onEditInput" />
+      <view class="form-label">简介（可选）</view>
+      <input class="input" value="{{editForm.desc}}" data-field="desc" bindinput="onEditInput" />
+      <view class="form-label">所需食材（从食材库选择）</view>
+      <view class="selected-list">
+        <view class="selected-row" wx:for="{{editForm.ingredientList}}" wx:key="name">
+          <text class="selected-name">{{item.name}}</text>
+          <view wx:if="{{item.preset}}" class="qty-preset">无需数量</view>
+          <input wx:else class="qty-input" type="digit" value="{{item.value}}" placeholder="数量" data-index="{{index}}" bindinput="setIngredientValue" />
+          <picker class="unit-picker" mode="selector" range="{{ingredientUnits}}" data-index="{{index}}" bindchange="onIngredientUnitChange">
+            <view class="unit-btn small">{{item.unit}}</view>
+          </picker>
+          <view class="preset-mini">
+            <text class="{{item.unit === '适量' ? 'preset-active' : ''}}" data-index="{{index}}" data-preset="适量" bindtap="setPresetQty">适量</text>
+            <text class="{{item.unit === '少许' ? 'preset-active' : ''}}" data-index="{{index}}" data-preset="少许" bindtap="setPresetQty">少许</text>
+          </view>
+          <text class="remove-mini" data-index="{{index}}" bindtap="removeIngredient">×</text>
+        </view>
+        <view wx:if="{{!editForm.ingredientList.length}}" class="empty-mini">还没选食材</view>
+      </view>
+      <view class="soft-btn select-ingredient-btn" bindtap="openIngredientPicker">+ 选择食材</view>
+      <view class="form-label">菜品图片（可选，选择后替换）</view>
+      <view class="image-picker" bindtap="chooseEditImage">
+        <image wx:if="{{editImage}}" class="picker-preview" src="{{editImage}}" mode="aspectFill" />
+        <image wx:elif="{{detail.image}}" class="picker-preview" src="{{detail.image}}" mode="aspectFill" />
+        <text wx:else>+ 选择图片</text>
+      </view>
+      <view class="form-tip">修改后会自动重算今天这道菜的食材扣减。</view>
+    </view>
+    <view class="sheet-footer">
+      <view class="primary-btn create-btn" bindtap="saveEdit">保存修改</view>
+    </view>
+  </view>
+</view>
+
+<view wx:if="{{cuisineEditOpen}}" class="overlay {{cuisineEditClosing ? 'overlay-closing' : ''}}" bindtap="closeCuisineEdit">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-head">
+      <text class="sheet-title">编辑菜系</text>
+      <text class="sheet-close" bindtap="closeCuisineEdit">×</text>
+    </view>
+    <view class="sheet-scroll">
+      <view class="form-label">菜系名称</view>
+      <input class="input" value="{{cuisineEditForm.name}}" bindinput="onCuisineEditInput" />
+      <view class="form-label">菜系图片</view>
+      <view class="image-picker" bindtap="chooseCuisineEditImage">
+        <image wx:if="{{cuisineEditImage}}" class="picker-preview" src="{{cuisineEditImage}}" mode="aspectFill" />
+        <image wx:elif="{{cuisineEditForm.image}}" class="picker-preview" src="{{cuisineEditForm.image}}" mode="aspectFill" />
+        <text wx:else>+ 选择图片</text>
+      </view>
+    </view>
+    <view class="sheet-footer">
+      <view class="sheet-actions">
+        <view class="ghost-btn sheet-btn" bindtap="deleteCuisineFromEdit">删除菜系</view>
+        <view class="primary-btn sheet-btn" bindtap="saveCuisineEdit">保存修改</view>
+      </view>
+    </view>
+  </view>
+</view>
+
+<view wx:if="{{ingredientPickerOpen}}" class="overlay {{ingredientPickerClosing ? 'overlay-closing' : ''}}" bindtap="closeIngredientPicker">
+  <view class="sheet picker-sheet" catchtap="noop">
+    <view class="sheet-head">
+      <text class="sheet-title">选择食材</text>
+      <text class="sheet-close" bindtap="closeIngredientPicker">×</text>
+    </view>
+    <view class="sheet-scroll">
+      <input class="input" placeholder="搜索食材库" value="{{ingredientKeyword}}" bindinput="onIngredientSearch" />
+      <view class="quick-add">
+        <input class="input quick-input" placeholder="库里没有？输入名称快速添加" value="{{newIngredientName}}" bindinput="onNewIngredientInput" />
+        <view class="primary-btn quick-btn" bindtap="addPickerIngredient">添加</view>
+      </view>
+      <view class="picker-list">
+        <view
+          class="picker-row {{pickerSelected[item.name] ? 'is-picked' : ''}}"
+          wx:for="{{pickerIngredients}}"
+          wx:key="name"
+          data-name="{{item.name}}"
+          bindtap="togglePickerIngredient"
+        >
+          <image wx:if="{{item.icon}}" class="picker-icon" src="{{item.icon}}" mode="aspectFill" />
+          <text class="picker-name">{{item.name}}</text>
+          <text class="picker-category">{{item.category}}</text>
+          <text class="picker-check">{{pickerSelected[item.name] ? '✓' : '+'}}</text>
+        </view>
+      </view>
+    </view>
+    <view class="sheet-footer">
+      <view class="primary-btn create-btn" bindtap="closeIngredientPicker">完成选择</view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,59 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/dishes/dishes",
+    "pages/ingredients/ingredients",
+    "pages/shopping/shopping",
+    "pages/calories/calories",
+    "pages/profile/profile",
+    "pages/family/family"
+  ],
+  "window": {
+    "navigationBarTextStyle": "black",
+    "navigationStyle": "custom",
+    "backgroundColor": "#f6f1ea"
+  },
+  "tabBar": {
+    "color": "#9b9287",
+    "selectedColor": "#e85d3d",
+    "backgroundColor": "#fffcf8",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "今日",
+        "iconPath": "assets/tabbar/today.png",
+        "selectedIconPath": "assets/tabbar/today_active.png"
+      },
+      {
+        "pagePath": "pages/dishes/dishes",
+        "text": "点菜",
+        "iconPath": "assets/tabbar/dishes.png",
+        "selectedIconPath": "assets/tabbar/dishes_active.png"
+      },
+      {
+        "pagePath": "pages/ingredients/ingredients",
+        "text": "食材",
+        "iconPath": "assets/tabbar/ingredients.png",
+        "selectedIconPath": "assets/tabbar/ingredients_active.png"
+      },
+      {
+        "pagePath": "pages/shopping/shopping",
+        "text": "采购",
+        "iconPath": "assets/tabbar/shopping.png",
+        "selectedIconPath": "assets/tabbar/shopping_active.png"
+      },
+      {
+        "pagePath": "pages/profile/profile",
+        "text": "我的",
+        "iconPath": "assets/tabbar/profile.png",
+        "selectedIconPath": "assets/tabbar/profile_active.png"
+      }
+    ]
+  },
+  "style": "v2",
+  "renderer": "webview",
+  "componentFramework": "glass-easel",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

@@ -1,0 +1,47 @@
+<navigation-bar title="家庭同步" back="{{true}}" color="#2b2722" background="#f6f1ea"></navigation-bar>
+<scroll-view class="scrollarea" scroll-y type="list">
+  <view class="page-body">
+    <view wx:if="{{!joined}}" class="card family-hero">
+      <view class="section-title">还没有加入家庭</view>
+      <view class="explain">创建家庭后，把邀请码给爱人，对方输入邀请码即可共享同一份菜谱、食材和点菜数据。</view>
+
+      <view class="form-label">加入已有家庭</view>
+      <input class="input" placeholder="输入 6 位邀请码" value="{{codeInput}}" bindinput="onCodeInput" />
+      <view class="primary-btn action-btn" bindtap="joinFamily">加入家庭</view>
+
+      <view class="divider"></view>
+      <view class="form-label">或者创建新家庭</view>
+      <view class="ghost-btn action-btn" bindtap="createFamily">创建家庭并上传当前数据</view>
+    </view>
+
+    <view wx:else class="card family-hero family-connected">
+      <view class="section-head">
+        <text class="section-title">家庭已连接</text>
+        <text class="tag tag-green">{{role}}</text>
+      </view>
+      <view class="code-box">
+        <text class="tiny">邀请码</text>
+        <text class="code">{{inviteCode}}</text>
+        <view class="soft-btn copy-btn" bindtap="copyCode">复制</view>
+      </view>
+      <view class="explain">当前成员：{{memberCount}} / 2。邀请码只在成员未满时有效。</view>
+
+      <view class="primary-btn action-btn" bindtap="refreshCloud">从云端刷新</view>
+      <view class="ghost-btn action-btn" bindtap="rotateCode">重新生成邀请码</view>
+      <view class="soft-btn action-btn" bindtap="exitFamily">退出当前家庭</view>
+    </view>
+
+    <view class="card">
+      <view class="section-title">说明</view>
+      <view class="explain">所有家庭数据保存在云端，只有家庭成员通过微信身份才能读写。别人可以打开小程序，但没有邀请码看不到你们的数据。</view>
+      <view class="explain">第一位成员上传本地数据；第二位成员加入后直接读取云端数据，不会覆盖对方内容。</view>
+    </view>
+  </view>
+</scroll-view>
+
+<view wx:if="{{busy}}" class="busy-mask" catchtap="noop" catchtouchmove="noop">
+  <view class="busy-card">
+    <view class="busy-spinner"></view>
+    <text class="busy-text">{{busyText}}</text>
+  </view>
+</view>
